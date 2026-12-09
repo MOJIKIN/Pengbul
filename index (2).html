@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Pengeluaran Bulanan</title>
+<meta name="claude:search" content="Aplikasi laporan pengeluaran bulanan untuk anak kos dan orang tua. Yang diawasi mencatat pengeluaran dalam rupiah per kategori, pengawas hanya melihat ringkasan bulanan dan memberi komentar. Mirip aplikasi pencatat keuangan sederhana.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--ac:#1d7a5f;--ac2:#e3f2ec;--bd:#e2e0d8;--warn:#b5532b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--card:#212120;--tx:#efeee9;--mut:#a09f98;--ac:#4fc19a;--ac2:#1f3a30;--bd:#33332f;--warn:#e58a62}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--card:#212120;--tx:#efeee9;--mut:#a09f98;--ac:#4fc19a;--ac2:#1f3a30;--bd:#33332f;--warn:#e58a62}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.badge{font-size:.75rem;background:var(--ac2);color:var(--ac);padding:3px 10px;border-radius:99px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.mon{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mon b{text-transform:capitalize}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);margin-bottom:8px}
+.tot{font-size:1.7rem;font-weight:700}
+.mut{color:var(--mut);font-size:.85rem}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.bar{height:8px;border-radius:4px;background:var(--ac2);margin:3px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac)}
+.it{border-top:1px solid var(--bd);padding:10px 0}
+.it:first-child{border-top:0}
+.cm{margin-top:6px;padding:8px 10px;background:var(--ac2);border-radius:10px;font-size:.9rem}
+.cr{display:flex;gap:6px;margin-top:6px}.cr input{margin:0}
+.x{border:0;background:none;color:var(--warn);padding:0 4px}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1}.seg .on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ====== ISI BAGIAN INI (lihat langkah setup) ======
+const CONFIG={apiKey:"ISI",authDomain:"ISI",projectId:"ISI",appId:"ISI"};
+const UID_DIAWASI="ISI_UID_DIAWASI";
+const UID_PENGAWAS="ISI_UID_PENGAWAS";
+// ==================================================
+
+const fb=initializeApp(CONFIG),auth=getAuth(fb),db=getFirestore(fb);
+const KAT=["Makan","Transportasi","Kos & listrik","Belanja","Pendidikan","Hiburan","Lainnya"];
+const rp=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
+let role=null,bulan=new Date().toISOString().slice(0,7),items=[],notes={},pending=false;
+function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!==null&&x!==false&&x!==undefined)e.append(x)});return e}
+const app=document.getElementById("app");
+
+function login(pesan){
+  const em=h("input",{type:"email",placeholder:"Email",autocomplete:"username"});
+  const pw=h("input",{type:"password",placeholder:"Kata sandi",autocomplete:"current-password"});
+  const er=h("div",{class:"mut",style:"color:var(--warn);margin-bottom:8px"},pesan||"");
+  const go=async()=>{try{await signInWithEmailAndPassword(auth,em.value.trim(),pw.value)}catch(e){er.textContent="Email atau kata sandi salah."}};
+  pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  app.replaceChildren(h("div",{class:"card"},h("h1",{style:"margin-bottom:12px"},"Laporan Pengeluaran"),em,pw,er,h("button",{class:"p",style:"width:100%",on:{click:go}},"Masuk")));
+}
+
+function mulai(){
+  const top=h("div",{class:"top"},h("h1",{},"Laporan Pengeluaran"),h("span",{},h("span",{class:"badge"},role==="diawasi"?"Diawasi":"Pengawas")," ",h("button",{class:"x",on:{click:()=>signOut(auth)}},"Keluar")));
+  const formBox=h("div"),monBox=h("div",{class:"mon"}),sumBox=h("div",{class:"card"}),list=h("div",{class:"card",id:"list"});
+  app.replaceChildren(top,formBox,monBox,sumBox,list);
+
+  const geser=d=>{const[y,m]=bulan.split("-").map(Number);const t=new Date(y,m-1+d,1);bulan=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0");render()};
+  const namaBulan=()=>{const[y,m]=bulan.split("-");return new Date(y,m-1,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"})};
+
+  if(role==="diawasi"){
+    const nom=h("input",{type:"number",inputmode:"numeric",placeholder:"Nominal (Rp)"});
+    const kat=h("select",{},KAT.map(k=>h("option",{},k)));
+    const cat=h("input",{type:"text",placeholder:"Catatan, contoh: makan siang"});
+    const tgl=h("input",{type:"date",value:new Date().toISOString().slice(0,10)});
+    const err=h("div",{class:"mut",style:"color:var(--warn)"});
+    formBox.append(h("div",{class:"card"},h("b",{},"Catat pengeluaran"),h("div",{style:"height:8px"}),nom,kat,cat,tgl,
+      h("button",{class:"p",style:"width:100%",on:{click:async()=>{
+        const n=Math.round(Number(nom.value));
+        if(!n||n<=0){err.textContent="Isi nominal dengan benar.";return}
+        err.textContent="";
+        const o={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nominal:n,kategori:kat.value,catatan:cat.value.trim(),tanggal:tgl.value||new Date().toISOString().slice(0,10)};
+        try{await setDoc(doc(db,"pengeluaran",o.id),o);nom.value="";cat.value="";bulan=o.tanggal.slice(0,7);render()}catch(e){err.textContent="Gagal menyimpan, coba lagi."}
+      }}},"Simpan pengeluaran"),err));
+  }
+
+  function render(){
+    const a=document.activeElement;
+    if(a&&a.closest&&a.closest("#list")){pending=true;return}
+    pending=false;
+    monBox.replaceChildren(h("button",{on:{click:()=>geser(-1)}},"‹"),h("b",{},namaBulan()),h("button",{on:{click:()=>geser(1)}},"›"));
+    const bl=items.filter(i=>(i.tanggal||"").startsWith(bulan)).sort((x,y)=>y.tanggal.localeCompare(x.tanggal)||y.id.localeCompare(x.id));
+    const total=bl.reduce((s,i)=>s+i.nominal,0);
+    const per={};bl.forEach(i=>per[i.kategori]=(per[i.kategori]||0)+i.nominal);
+    sumBox.replaceChildren(h("div",{class:"mut"},"Total pengeluaran"),h("div",{class:"tot"},rp(total)),h("div",{style:"height:8px"}),
+      Object.entries(per).sort((x,y)=>y[1]-x[1]).map(([k,v])=>h("div",{},h("div",{class:"row"},h("span",{},k),h("b",{},rp(v))),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(v/total*100)+"%"})))),
+      bl.length?null:h("div",{class:"mut"},"Belum ada pengeluaran bulan ini."));
+    list.replaceChildren(h("b",{},"Rincian"),bl.map(i=>{
+      const n=notes[i.id];
+      const inp=h("input",{type:"text",placeholder:"Tulis komentar"});
+      return h("div",{class:"it"},
+        h("div",{class:"row"},h("span",{},i.catatan||i.kategori),h("b",{},rp(i.nominal))),
+        h("div",{class:"row"},h("span",{class:"mut"},i.kategori+" · "+new Date(i.tanggal+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})),
+          role==="diawasi"?h("button",{class:"x",on:{click:()=>deleteDoc(doc(db,"pengeluaran",i.id))}},"Hapus"):null),
+        n?h("div",{class:"cm"},"Komentar: "+n.text):null,
+        role==="pengawas"?h("div",{class:"cr"},inp,h("button",{class:"p",on:{click:async()=>{
+          const t=inp.value.trim();if(!t)return;
+          try{await setDoc(doc(db,"komentar",i.id),{text:t,at:Date.now()});inp.value="";inp.blur();render()}catch(e){inp.placeholder="Gagal mengirim"}
+        }}},n?"Ganti":"Kirim")):null);
+    }));
+  }
+  document.addEventListener("focusout",()=>{if(pending)setTimeout(render,50)});
+  render();
+  onSnapshot(collection(db,"pengeluaran"),s=>{items=s.docs.map(d=>d.data());render()});
+  onSnapshot(collection(db,"komentar"),s=>{notes={};s.docs.forEach(d=>notes[d.id]=d.data());render()});
+}
+
+onAuthStateChanged(auth,u=>{
+  if(!u)return login();
+  role=u.uid===UID_DIAWASI?"diawasi":u.uid===UID_PENGAWAS?"pengawas":null;
+  if(!role){signOut(auth);return login("Akun ini belum didaftarkan sebagai diawasi atau pengawas.")}
+  mulai();
+});
+</script>
+</body>
+</html>
