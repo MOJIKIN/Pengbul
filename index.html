@@ -83,6 +83,11 @@ input:focus{border-color:var(--ac)}
 .login h1{margin:12px 0 2px;font-size:1.5rem}
 .login p{color:var(--mut);margin:0 0 20px;font-size:.9rem}
 .login input{margin-bottom:10px;text-align:left}
+.inst{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));max-width:536px;margin:0 auto;background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:20}
+.inst .tx{flex:1;min-width:0;line-height:1.25}
+.inst .tx b{display:block;font-size:.92rem}
+.inst .tx span{font-size:.75rem;color:var(--mut)}
+.inst .send{padding:10px 16px}
 </style>
 </head>
 <body>
@@ -192,6 +197,22 @@ onAuthStateChanged(auth,u=>{
   if(!role){signOut(auth);return login("Akun ini belum didaftarkan sebagai diawasi atau pengawas.")}
   mulai();
 });
+  // ---- Ajakan pasang aplikasi ----
+let dip=null;
+function tampilPasang(){
+  if(document.querySelector(".inst")||!dip)return;
+  const b=h("div",{class:"inst"},logo(38),h("div",{class:"tx"},h("b",{},"Pasang aplikasi"),h("span",{},"Buka lebih cepat dari layar utama")),
+    h("button",{class:"send",on:{click:async()=>{b.remove();dip.prompt();try{await dip.userChoice}catch(e){}dip=null}}},"Pasang"),
+    h("button",{class:"out",on:{click:()=>{try{sessionStorage.setItem("noinst","1")}catch(e){}b.remove()}}},"Nanti"));
+  document.body.append(b);
+}
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();dip=e;
+  let skip=false;try{skip=sessionStorage.getItem("noinst")==="1"}catch(x){}
+  if(skip||matchMedia("(display-mode: standalone)").matches)return;
+  tampilPasang();
+});
+window.addEventListener("appinstalled",()=>{const b=document.querySelector(".inst");if(b)b.remove()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
