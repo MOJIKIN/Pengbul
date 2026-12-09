@@ -108,7 +108,7 @@ const KAT={"Makan":["🍜","#f59e0b"],"Transportasi":["🛵","#3b82f6"],"Kos & l
 const rp=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 let role=null,bulan=today().slice(0,7),items=[],notes={},pending=false;
-function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!==null&&x!==false&&x!==undefined)e.append(x)});return e}
+function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}c.flat(Infinity).forEach(x=>{if(x!==null&&x!==false&&x!==undefined)e.append(x)});return e}
 const app=document.getElementById("app");
 function logo(s){const e=h("span",{class:"logo"});e.innerHTML='<svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b88a"/><stop offset="1" stop-color="#2a5fa8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><circle cx="32" cy="32" r="17" fill="#fff"/><text x="32" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#0b7a8a" font-family="system-ui,sans-serif">Rp</text></svg>';return e}
 
@@ -169,7 +169,7 @@ function mulai(){
       h("div",{class:"ring",style:"background:conic-gradient("+stops.join(",")+")"},h("div",{class:"hole"},h("b",{},String(bl.length)),"transaksi")),
       h("div",{class:"lg"},es.map(([k,v])=>h("div",{},h("i",{style:"background:"+(KAT[k]||KAT.Lainnya)[1]}),h("span",{},k),h("b",{},Math.round(v/total*100)+"%"))))):h("div",{class:"mut",style:"color:var(--mut);font-size:.9rem"},"Belum ada data."));
     const groups={};bl.forEach(i=>(groups[i.tanggal]=groups[i.tanggal]||[]).push(i));
-    list.replaceChildren(h("h2",{},"Rincian"),bl.length?Object.keys(groups).map(t=>[
+    list.replaceChildren(h("h2",{},"Rincian"),h("div",{},bl.length?Object.keys(groups).map(t=>[
       h("div",{class:"day"},new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"})),
       groups[t].map(i=>{
         const n=notes[i.id],kk=KAT[i.kategori]||KAT.Lainnya;
@@ -182,7 +182,7 @@ function mulai(){
             try{await setDoc(doc(db,"komentar",i.id),{text:v,at:Date.now()});inp.value="";inp.blur();render()}catch(e){inp.placeholder="Gagal mengirim"}
           }}},n?"Ganti":"Kirim")):null,
           role==="diawasi"?h("button",{class:"del",on:{click:()=>{if(confirm("Hapus pengeluaran ini?"))deleteDoc(doc(db,"pengeluaran",i.id))}}},"Hapus"):null);
-      })]):h("div",{class:"empty"},h("div",{},"🌱"),role==="diawasi"?"Belum ada catatan bulan ini. Tekan + untuk mulai.":"Belum ada catatan bulan ini."));
+      })]):h("div",{class:"empty"},h("div",{},"🌱"),role==="diawasi"?"Belum ada catatan bulan ini. Tekan + untuk mulai.":"Belum ada catatan bulan ini.")));
   }
   document.addEventListener("focusout",()=>{if(pending)setTimeout(render,50)});
   render();
